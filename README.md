@@ -67,7 +67,10 @@ The Oktopost MCP Server supports multiple authentication flows depending on the 
 
 ### Desktop Clients (Local Configuration)
 
-Desktop MCP clients authenticate using environment variables defined in your local MCP configuration file. To run the MCP server locally, you must have **Node.js v20 or higher** installed and access to your Oktopost **Account ID**, **Region**, and **API Key**.
+Desktop MCP clients authenticate using environment variables defined in your local MCP configuration file. To run the MCP server locally, you must have **Node.js v20 or higher** installed and one of these credentials:
+
+* **A personal access token.** Create one in Oktopost under **My Profile > API**. The token is the only value you need: it already identifies your account and region.
+* **An API key**, together with your account ID and, for EU accounts, the region. See [Using an API key](#using-an-api-key).
 
 
 ##### Example: How to Connect Claude Desktop
@@ -87,27 +90,49 @@ Desktop MCP clients authenticate using environment variables defined in your loc
       "command": "npx",
       "args": ["oktopost-mcp"],
       "env": {
-        "OKTOPOST_ACCOUNT_REGION": "us",
-        "OKTOPOST_ACCOUNT_ID": "your_oktopost_account_id",
-        "OKTOPOST_API_KEY": "your_oktopost_api_key"
+        "OKTOPOST_API_KEY": "your_personal_access_token"
       }
     }
   }
 }
-````
+```
+
+If your tools don't work with a token on an EU account, you may be running an older cached version of the package: use `"args": ["oktopost-mcp@latest"]`.
+
+##### Using an API key
+
+API keys work for new and existing connections. Set the key and your account ID. EU accounts also need `"OKTOPOST_ACCOUNT_REGION": "eu"`; the default is `us`.
+
+```json
+{
+  "mcpServers": {
+    "oktopost": {
+      "command": "npx",
+      "args": ["oktopost-mcp"],
+      "env": {
+        "OKTOPOST_API_KEY": "your_api_key",
+        "OKTOPOST_ACCOUNT_ID": "your_account_id"
+      }
+    }
+  }
+}
+```
 
 
 ### ChatGPT & Claude (OAuth)
 
 ChatGPT and Claude (cloud versions) connect with Oktopost via **OAuth**. Users approve the requested scopes during the authorization flow, granting the MCP client secure, permission-aware access to your Oktopost workspace.
 
-### Automation Tools (Basic Auth)
+### Automation Tools
 
-Automation platforms—such as **n8n** can connect to
-**[https://mcp.oktopost.com](https://mcp.oktopost.com)** using **Basic HTTP Authentication**:
+Automation platforms such as **n8n** connect in either of these ways.
 
-* **Username:** Your Oktopost **Account ID**
-* **Password:** Your **API token** from Oktopost (generated in your account settings)
+With a **personal access token**, sent as a **Bearer token**, on the URL of your account's region:
+
+* **US accounts:** [https://mcp.oktopost.com](https://mcp.oktopost.com)
+* **EU accounts:** [https://mcp.eu.oktopost.com](https://mcp.eu.oktopost.com)
+
+With an **API key**, sent with **Basic HTTP Authentication** on [https://mcp.oktopost.com](https://mcp.oktopost.com): your **Account ID** is the username and your **API key** is the password.
 
 This enables automation systems to interact safely and programmatically with the full MCP toolset.
 
