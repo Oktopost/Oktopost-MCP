@@ -12,6 +12,7 @@ describe('the running package', () => {
   let received: { url?: string; headers: IncomingHttpHeaders }[];
   let answer: object;
   let client: Client;
+  let stderr: string;
 
   beforeEach(async () => {
     received = [];
@@ -32,17 +33,19 @@ describe('the running package', () => {
 
   const connect = async (env: Record<string, string>) => {
     client = new Client({ name: 'test', version: '1' });
-    await client.connect(
-      new StdioClientTransport({
-        command: process.execPath,
-        args: ['--import', 'tsx', 'src/index.ts'],
-        env: {
-          PATH: process.env.PATH ?? '',
-          MCP_HOST: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-          ...env,
-        },
-      })
-    );
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: ['--import', 'tsx', 'src/index.ts'],
+      env: {
+        PATH: process.env.PATH ?? '',
+        MCP_HOST: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+        ...env,
+      },
+      stderr: 'pipe',
+    });
+    stderr = '';
+    transport.stderr?.on('data', chunk => (stderr += chunk));
+    await client.connect(transport);
   };
 
   it('sends only the token', async () => {
@@ -78,6 +81,25 @@ describe('the running package', () => {
     });
     expect(received[0].headers).not.toHaveProperty('authorization');
   });
+
+  it.each([
+    [{}, 'OKTOPOST_API_KEY is not set'],
+    [{ OKTOPOST_API_KEY: 'legacy-key' }, 'OKTOPOST_ACCOUNT_ID is not set'],
+  ])(
+    'names the missing variable but still lists tools',
+    async (env, missing) => {
+      await connect(env as Record<string, string>);
+
+      await expect(client.listTools()).resolves.toMatchObject({ tools: [] });
+      await expect(
+        client.callTool({ name: 'x', arguments: {} })
+      ).rejects.toThrow(missing);
+      expect(received.map(({ url }) => url)).toEqual(['/mcp/tools/list']);
+      expect(stderr).toContain(missing);
+      expect(stderr).not.toContain('is ready');
+      expect(stderr).not.toContain('legacy-key');
+    }
+  );
 
   it('shows why the server refused the credentials', async () => {
     answer = { error: { code: -32000, message: REFUSAL } };

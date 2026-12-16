@@ -97,7 +97,7 @@ Desktop MCP clients authenticate using environment variables defined in your loc
 }
 ```
 
-If your tools don't work with a token on an EU account, you may be running an older cached version of the package: use `"args": ["oktopost-mcp@latest"]`.
+If you see **"This token is for an EU account"**, an older cached version of the package is running: use `"args": ["oktopost-mcp@latest"]`.
 
 ##### Using an API key
 

@@ -55,6 +55,11 @@ class OktopostMCP {
 	}
 
 	private async makeRequest(endpoint: string, data: Record<string, unknown>) {
+		// Lists still go through, so clients can load the server.
+		if (CONNECTION.problem && !endpoint.endsWith('/list')) {
+			throw new Error(CONNECTION.problem);
+		}
+
 		const headers: Record<string, string> = {
 			'Content-Type': 'application/json',
 			...CONNECTION.headers,
@@ -213,7 +218,9 @@ class OktopostMCP {
 		const transport = new StdioServerTransport();
 		await this.server.connect(transport);
 
-		console.error(`Oktopost-MCP server v${getVersion()} is ready`);
+		console.error(
+			`Oktopost-MCP server v${getVersion()}${CONNECTION.problem ? `: ${CONNECTION.problem}` : ' is ready'}`
+		);
 	}
 }
 

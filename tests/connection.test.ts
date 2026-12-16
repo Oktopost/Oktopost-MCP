@@ -61,4 +61,51 @@ describe('connectionFrom', () => {
 			'X-Oktopost-Region': 'us',
 		});
 	});
+
+	it.each([
+		`"${EU_PAT}"`,
+		`“${EU_PAT}”`,
+		`\u200B${EU_PAT}\uFEFF`,
+		EU_PAT.replace('_tok1', '\n  _tok1'),
+	])('cleans a pasted token', pasted => {
+		expect(connectionFrom({ OKTOPOST_API_KEY: pasted })).toEqual({
+			url: 'https://mcp.eu.oktopost.com',
+			headers: { Authorization: `Bearer ${EU_PAT}` },
+		});
+	});
+
+	it('cleans an API key, its account ID and its region', () => {
+		const connection = connectionFrom({
+			OKTOPOST_API_KEY: "'legacy-key' ",
+			OKTOPOST_ACCOUNT_ID: ' 001 ',
+			OKTOPOST_ACCOUNT_REGION: ' EU ',
+		});
+
+		expect(connection.problem).toBeUndefined();
+		expect(connection.headers).toEqual({
+			'X-Oktopost-Account-ID': '001',
+			'X-Oktopost-API-Key': 'legacy-key',
+			'X-Oktopost-Region': 'eu',
+		});
+	});
+
+	it.each([
+		[{}, 'OKTOPOST_API_KEY is not set'],
+		[
+			{ OKTOPOST_API_KEY: '${OKTOPOST_API_KEY}', OKTOPOST_ACCOUNT_ID: '001' },
+			'OKTOPOST_API_KEY is not set',
+		],
+		[{ OKTOPOST_API_KEY: 'legacy-key' }, 'OKTOPOST_ACCOUNT_ID is not set'],
+		[
+			{
+				OKTOPOST_API_KEY: 'legacy-key',
+				OKTOPOST_ACCOUNT_ID: '001',
+				OKTOPOST_ACCOUNT_REGION: 'asia',
+			},
+			'OKTOPOST_ACCOUNT_REGION is not a known region',
+		],
+	])('names what is missing or wrong', (env, problem) => {
+		expect(connectionFrom(env).problem).toContain(problem);
+		expect(connectionFrom(env).problem).not.toContain('legacy-key');
+	});
 });
