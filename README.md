@@ -136,6 +136,10 @@ With an **API key**, sent with **Basic HTTP Authentication** on [https://mcp.okt
 
 This enables automation systems to interact safely and programmatically with the full MCP toolset.
 
+## Releasing
+
+Merging to `master` publishes to npm when `version` in `package.json` isn't on npm yet. To release, bump it in your pull request with `npm version <patch|minor|major> --no-git-tag-version`.
+
 ## Support
 
 ### Getting Help
