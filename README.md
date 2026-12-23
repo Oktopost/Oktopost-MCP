@@ -111,6 +111,10 @@ Automation platforms—such as **n8n** can connect to
 
 This enables automation systems to interact safely and programmatically with the full MCP toolset.
 
+## Releasing
+
+Merging to `master` publishes to npm when `version` in `package.json` isn't on npm yet. To release, bump it in your pull request with `npm version <patch|minor|major> --no-git-tag-version`.
+
 ## Support
 
 ### Getting Help
