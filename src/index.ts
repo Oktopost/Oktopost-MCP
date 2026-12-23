@@ -16,11 +16,9 @@ import axios from 'axios';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { connectionFrom } from './connection';
 
-const MCP_SERVER_URL = process.env.MCP_HOST || 'https://mcp.oktopost.com';
-const OKTOPOST_REGION = process.env.OKTOPOST_ACCOUNT_REGION || 'us';
-const OKTOPOST_ACCOUNT_ID = process.env.OKTOPOST_ACCOUNT_ID || '-';
-const OKTOPOST_API_KEY = process.env.OKTOPOST_API_KEY || '-';
+const CONNECTION = connectionFrom(process.env);
 
 const getVersion = () => {
 	try {
@@ -57,16 +55,18 @@ class OktopostMCP {
 	}
 
 	private async makeRequest(endpoint: string, data: Record<string, unknown>) {
+		// Lists still go through, so clients can load the server.
+		if (CONNECTION.problem && !endpoint.endsWith('/list')) {
+			throw new Error(CONNECTION.problem);
+		}
+
 		const headers: Record<string, string> = {
 			'Content-Type': 'application/json',
+			...CONNECTION.headers,
 		};
 
-		headers['X-Oktopost-Account-ID'] = OKTOPOST_ACCOUNT_ID;
-		headers['X-Oktopost-API-Key'] = OKTOPOST_API_KEY;
-		headers['X-Oktopost-Region'] = OKTOPOST_REGION;
-
 		try {
-			const response = await axios.post(`${MCP_SERVER_URL}${endpoint}`, data, {
+			const response = await axios.post(`${CONNECTION.url}${endpoint}`, data, {
 				headers,
 				timeout: 30000,
 			});
@@ -218,7 +218,9 @@ class OktopostMCP {
 		const transport = new StdioServerTransport();
 		await this.server.connect(transport);
 
-		console.error(`Oktopost-MCP server v${getVersion()} is ready`);
+		console.error(
+			`Oktopost-MCP server v${getVersion()}${CONNECTION.problem ? `: ${CONNECTION.problem}` : ' is ready'}`
+		);
 	}
 }
 
