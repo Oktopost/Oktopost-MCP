@@ -48,9 +48,9 @@ describe('the running package', () => {
     await client.connect(transport);
   };
 
-  it('sends only the token', async () => {
+  it.each(['okt_pat_eu_x', 'okt_svc_eu_x'])('sends only %s', async token => {
     await connect({
-      OKTOPOST_API_KEY: 'okt_pat_eu_x',
+      OKTOPOST_API_KEY: token,
       OKTOPOST_ACCOUNT_ID: '001',
     });
     await client.listTools();
@@ -61,7 +61,7 @@ describe('the running package', () => {
       '/mcp/tools/call',
     ]);
     for (const { headers } of received) {
-      expect(headers.authorization).toBe('Bearer okt_pat_eu_x');
+      expect(headers.authorization).toBe(`Bearer ${token}`);
       expect(headers).not.toHaveProperty('x-oktopost-api-key');
     }
   });

@@ -5,7 +5,8 @@ export interface Connection {
 	problem?: string;
 }
 
-const PAT_PREFIX = 'okt_pat_';
+/** A personal access token or a service user token, with its region if known. */
+const TOKEN = /^okt_(?:pat|svc)_(eu_)?/;
 
 const MCP_URLS = {
 	us: 'https://mcp.oktopost.com',
@@ -44,16 +45,19 @@ function problemWith(
 
 /**
  * Where to connect and which credentials to send. A personal access token
- * (okt_pat_<us|eu>_...) is enough on its own: it names its owner and region, so
- * an account ID or region set next to it is not used. A legacy API key needs both.
+ * (okt_pat_<us|eu>_...) or a service user token (okt_svc_<us|eu>_...) is enough
+ * on its own: it names its owner and region, so an account ID or region set next
+ * to it is not used. A legacy API key needs both.
  */
 export function connectionFrom(
 	env: Record<string, string | undefined>
 ): Connection {
 	const credential = clean(env.OKTOPOST_API_KEY);
 
-	if (credential.startsWith(PAT_PREFIX)) {
-		const isEu = credential.startsWith(`${PAT_PREFIX}eu_`);
+	const token = TOKEN.exec(credential);
+
+	if (token) {
+		const isEu = token[1] !== undefined;
 
 		return {
 			url: env.MCP_HOST || (isEu ? MCP_URLS.eu : MCP_URLS.us),
