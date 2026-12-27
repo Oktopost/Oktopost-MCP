@@ -3,11 +3,15 @@ import { connectionFrom } from '../src/connection';
 
 const US_PAT = 'okt_pat_us_001_002_tok1_secret';
 const EU_PAT = 'okt_pat_eu_001_002_tok1_secret';
+const US_SVC = 'okt_svc_us_001_002_tok1_secret';
+const EU_SVC = 'okt_svc_eu_001_002_tok1_secret';
 
 describe('connectionFrom', () => {
 	it.each([
 		[US_PAT, 'https://mcp.oktopost.com'],
 		[EU_PAT, 'https://mcp.eu.oktopost.com'],
+		[US_SVC, 'https://mcp.oktopost.com'],
+		[EU_SVC, 'https://mcp.eu.oktopost.com'],
 	])('connects with only a token, in its own region', (token, url) => {
 		expect(connectionFrom({ OKTOPOST_API_KEY: token })).toEqual({
 			url,
@@ -15,20 +19,20 @@ describe('connectionFrom', () => {
 		});
 	});
 
-	it('ignores an account ID and region left over from an API key', () => {
+	it.each([EU_PAT, EU_SVC])('ignores a leftover account ID and region', token => {
 		const env = {
-			OKTOPOST_API_KEY: ` ${EU_PAT}\n`,
+			OKTOPOST_API_KEY: ` ${token}\n`,
 			OKTOPOST_ACCOUNT_ID: '001',
 			OKTOPOST_ACCOUNT_REGION: 'us',
 		};
 
 		expect(connectionFrom(env)).toEqual({
 			url: 'https://mcp.eu.oktopost.com',
-			headers: { Authorization: `Bearer ${EU_PAT}` },
+			headers: { Authorization: `Bearer ${token}` },
 		});
 	});
 
-	it.each([US_PAT, EU_PAT, 'legacy-key'])('keeps MCP_HOST', credential => {
+	it.each([US_PAT, EU_PAT, EU_SVC, 'legacy-key'])('keeps MCP_HOST', credential => {
 		const env = {
 			OKTOPOST_API_KEY: credential,
 			MCP_HOST: 'http://localhost:8100',
@@ -71,6 +75,13 @@ describe('connectionFrom', () => {
 		expect(connectionFrom({ OKTOPOST_API_KEY: pasted })).toEqual({
 			url: 'https://mcp.eu.oktopost.com',
 			headers: { Authorization: `Bearer ${EU_PAT}` },
+		});
+	});
+
+	it('cleans a pasted service user token', () => {
+		expect(connectionFrom({ OKTOPOST_API_KEY: ` "${EU_SVC}"\n` })).toEqual({
+			url: 'https://mcp.eu.oktopost.com',
+			headers: { Authorization: `Bearer ${EU_SVC}` },
 		});
 	});
 
